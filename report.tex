@@ -1,0 +1,148 @@
+\documentclass[superscriptaddress,amsmath,amssymb,aps,pre,notitlepage,nofootinbib,twocolumn]{revtex4-1}
+
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bm}
+\usepackage{mathtools}
+
+\makeatletter
+\renewcommand\frontmatter@abstractwidth{\dimexpr\textwidth\relax}
+\makeatother
+
+\begin{document}
+
+\title{Bayesian Linear Regression}
+
+\author{Amir Pilehvarian}
+
+\date{March 16, 2026}
+
+\begin{abstract}
+Bayesian Linear Regression is a probabilistic extension of classical linear regression in which model parameters are treated as random variables rather than fixed quantities. By placing a prior distribution over regression weights and applying Bayes' theorem, one obtains a posterior distribution that reflects both prior assumptions and observed data. Predictions therefore become probability distributions rather than point estimates, naturally capturing uncertainty in model parameters and observations. Under Gaussian assumptions for both the prior and likelihood, the posterior distribution can be derived analytically through a conjugate update, making Bayesian Linear Regression both mathematically elegant and computationally efficient. This technique illustrates key ideas in Bayesian machine learning, including probabilistic inference, conjugacy, and uncertainty quantification.
+\end{abstract}
+
+\maketitle
+
+\section{Description}
+
+Linear regression models the relationship between an input vector $\mathbf{x}$ and a target value $y$ using a linear function
+
+\begin{equation}
+y = \mathbf{w}^T \mathbf{x} + \epsilon,
+\end{equation}
+
+where $\mathbf{w}$ is a vector of regression weights and $\epsilon$ represents noise in the observations. In classical least-squares regression, a single estimate of $\mathbf{w}$ is obtained by minimizing the squared error between predictions and observations. This produces a point estimate of the parameters but does not quantify uncertainty in those parameters.
+
+Bayesian Linear Regression takes a different perspective. Instead of estimating a single parameter vector, the weights are treated as random variables with a probability distribution. The goal is therefore to infer the full posterior distribution of $\mathbf{w}$ given the observed data. This allows predictions to incorporate both observational noise and uncertainty in the model parameters.
+
+\subsection{Probabilistic Formulation}
+
+The Bayesian framework specifies a probabilistic model consisting of a likelihood describing how the data are generated and a prior distribution encoding beliefs about the model parameters before observing the data.
+
+\paragraph{Likelihood.}
+
+We assume that observations are generated with Gaussian noise,
+
+\begin{equation}
+p(\mathbf{y} \mid X,\mathbf{w}) =
+\mathcal{N}(X\mathbf{w}, \beta^{-1} I),
+\end{equation}
+
+where $X$ is the design matrix containing the input vectors and $\beta^{-1}$ represents the variance of the observation noise.
+
+\paragraph{Prior.}
+
+A Gaussian prior is placed on the weight vector,
+
+\begin{equation}
+p(\mathbf{w}) =
+\mathcal{N}(\mathbf{0}, \alpha^{-1} I),
+\end{equation}
+
+where $\alpha$ controls the strength of the prior belief that regression weights should remain small.
+
+\paragraph{Posterior.}
+
+Using Bayes' theorem,
+
+\begin{equation}
+p(\mathbf{w} \mid \mathbf{y})
+\propto
+p(\mathbf{y} \mid \mathbf{w}) p(\mathbf{w}).
+\end{equation}
+
+Because both the likelihood and prior are Gaussian, the posterior distribution is also Gaussian. This property is known as \textit{conjugacy} and allows the posterior to be computed analytically without the need for numerical inference methods.
+
+The posterior distribution takes the form
+
+\begin{equation}
+p(\mathbf{w} \mid \mathbf{y}) =
+\mathcal{N}(\mathbf{m}_N, S_N),
+\end{equation}
+
+with
+
+\begin{align}
+S_N^{-1} &= \alpha I + \beta X^T X, \\
+\mathbf{m}_N &= \beta S_N X^T \mathbf{y}.
+\end{align}
+
+This closed-form solution is one of the main reasons Bayesian Linear Regression is widely used as an introductory example of Bayesian inference in machine learning.
+
+\subsection{Predictive Distribution}
+
+Predictions for a new input $\mathbf{x}_*$ are obtained by integrating over the posterior distribution of the weights:
+
+\begin{equation}
+p(y_* \mid \mathbf{x}_*,\mathbf{y}) =
+\mathcal{N}(\mathbf{x}_*^T \mathbf{m}_N,
+\beta^{-1} + \mathbf{x}_*^T S_N \mathbf{x}_*).
+\end{equation}
+
+The predictive variance contains two terms: one due to observation noise and another due to uncertainty in the parameters. As a result, predictions become less certain in regions far from the observed data.
+
+\section{Example}
+
+To illustrate the behavior of Bayesian Linear Regression, Figure~\ref{fig:blr_example} shows the model applied to synthetic data generated from a quadratic function with Gaussian noise. In the accompanying Python implementation, a polynomial basis of degree two is used so that the model can represent the underlying nonlinear trend while remaining linear in the parameters.
+
+The predictive mean follows the overall structure of the data, while the uncertainty band widens outside the region where training data are available. This reflects an important property of Bayesian models: the uncertainty in predictions increases when the model has less information about a region of the input space.
+
+\begin{figure}
+\includegraphics[width=\linewidth]{bayesian_regression_demo.png}
+\caption{
+Bayesian Linear Regression applied to synthetic data. The points show the observed data, the dashed curve shows the true quadratic function used to generate the data, the solid curve represents the predictive mean, and the shaded region indicates the 95\% predictive interval. The uncertainty increases away from the training region because parameter uncertainty contributes more strongly where fewer observations are available.}
+\label{fig:blr_example}
+\end{figure}
+
+\section{Advantages, Limitations, and Alternatives}
+
+Bayesian Linear Regression has several advantages compared to classical regression approaches. The most important benefit is that it provides a full probability distribution over model parameters rather than a single point estimate. Consequently, predictions naturally include uncertainty estimates, which is particularly valuable in scientific applications where understanding confidence in predictions is essential.
+
+Another advantage is that the prior distribution acts as a form of regularization. By controlling the prior precision parameter $\alpha$, large parameter values are discouraged, which helps prevent overfitting. In this sense, Bayesian Linear Regression is closely related to ridge regression, where a penalty term is added to the least-squares objective. In the Bayesian framework, however, this regularization arises naturally from the probabilistic prior.
+
+Despite these advantages, Bayesian Linear Regression also has limitations. The analytic solution relies on the assumption that both the likelihood and the prior are Gaussian. When these assumptions do not hold, the posterior distribution may not have a closed-form expression and numerical inference techniques such as Markov Chain Monte Carlo or variational inference must be used. Additionally, when the number of parameters becomes very large, computing the posterior covariance matrix can become computationally expensive.
+
+Several alternative regression techniques are commonly used in practice. Ordinary least squares regression provides a simple and efficient method for estimating regression parameters but does not produce full probabilistic uncertainty estimates. Regularized models such as ridge regression and LASSO are frequently used when the number of features is large or when feature selection is required. A closely related Bayesian approach is Gaussian Process regression, which can be viewed as a nonparametric extension of Bayesian linear models. Gaussian processes can represent highly flexible nonlinear functions but typically require significantly greater computational resources.
+
+
+\section{Discussion}
+
+Bayesian Linear Regression provides a clear and tractable example of probabilistic modeling in machine learning. By combining prior information with observed data, it produces a posterior distribution over model parameters rather than a single fitted value. Under Gaussian assumptions the resulting formulas remain analytically tractable, making the method both interpretable and computationally efficient.
+
+
+
+\subsection{Code}
+
+A runnable Python implementation demonstrating Bayesian Linear Regression and predictive uncertainty is available in the following GitHub repository:
+
+\noindent\textbf{GitHub:} \url{https://github.com/Amirpilehvarian/bayesian-linear-regression-demo}
+
+\subsection{Further Reading}
+
+\begin{itemize}
+\item C. M. Bishop, \textit{Pattern Recognition and Machine Learning}
+\item K. P. Murphy, \textit{Machine Learning: A Probabilistic Perspective}
+\item scikit-learn documentation
+\end{itemize}
+
+\end{document}
